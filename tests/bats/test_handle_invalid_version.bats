@@ -4,6 +4,23 @@
 setup() {
 	BATS_TEST_DIRNAME="$(cd "$(dirname "$BATS_TEST_FILENAME")" && pwd)"
 	SCRIPT="${BATS_TEST_DIRNAME}/../../scripts/handle_invalid_version.sh"
+	MOCK_DIR="$(mktemp -d)"
+	export GITHUB_OUTPUT="${MOCK_DIR}/output"
+	: >"$GITHUB_OUTPUT"
+}
+
+teardown() {
+	rm -rf "$MOCK_DIR"
+}
+
+@test "skip mode writes the skip reason" {
+	run "$SCRIPT" numpy 2.3.0 3.9 skip
+	[ "$(cat "$GITHUB_OUTPUT")" = "skip-reason=invalid-version" ]
+}
+
+@test "fail mode writes no skip reason" {
+	run "$SCRIPT" numpy 2.3.0 3.9 fail
+	[ ! -s "$GITHUB_OUTPUT" ]
 }
 
 @test "skip mode succeeds with a warning" {

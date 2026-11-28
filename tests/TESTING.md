@@ -117,18 +117,18 @@ Full end-to-end tests run in GitHub Actions workflows.
 - `ci-action.yaml` - Tests the action in a real workflow. The input `use-released` (default
   `false`) selects the action from this checkout (`uses: ./`) or the latest release. It tests each
   optional dependency of the package (`ci-action-deps.yaml`) and with edge cases
-  (`ci-action-edge-cases.yaml`). Both assert the outcome and the `is-valid-version`, `installed`
-  and `installed-version` outputs with `dev/check_action_case.sh`, for the local and the released
-  action. The edge cases are data, a table in `tests/action_cases.json` (one matrix cell per row,
-  with the expected outcome and outputs, and a `released` flag): free-threaded and auto-detected
-  Python versions, an invalid version in `skip` and `fail` mode, wildcards, an incorrect or patch
-  `python-version`, an invalid `invalid-version-mode`, an invalid `package-name` or
-  `package-version`, `uv-args` (a default index as positive control, an unreachable index that
+  (`ci-action-edge-cases.yaml`). Both assert the outcome and the `is-valid-version`, `installed`,
+  `installed-version` and `skip-reason` outputs with `dev/check_action_case.sh`, for the local and
+  the released action. The edge cases are data, a table in `tests/action_cases.json` (one matrix
+  cell per row, with the expected outcome and outputs, and a `released` flag): free-threaded and
+  auto-detected Python versions, an invalid version in `skip` and `fail` mode, wildcards, an
+  incorrect or patch `python-version`, an invalid `invalid-version-mode`, an invalid `package-name`
+  or `package-version`, `uv-args` (a default index as positive control, an unreachable index that
   must fail the install), and `only-binary` (a list that does not block the install, a missing wheel
   in `skip` and `fail` mode, using the source-only `docopt`, and an invalid list). A case that
   expects a failure follows a positive run on the same runner, so it cannot fail for the wrong
-  reason. Cases that need unreleased behaviour have
-  `"released": false` and are skipped for the released action
+  reason. Cases that need unreleased behaviour have `"released": false` and are skipped for the
+  released action
 - `ci-format.yaml` / `ci-pre-commit.yaml` - Format and lint checks, through the make targets
   `make format`, `make lint`, `make check-bats-assertions`, `make check-python` and `make pre-commit`
 - `ci-type-checking.yaml` - Checks the type annotations of `dev/` and `tests/` with ty and pyright,

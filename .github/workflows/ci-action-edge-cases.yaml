@@ -128,8 +128,8 @@ jobs:
           package-version: ${{ matrix.case.inputs['package-version'] || '2.4.1' }}
           python-version: ${{ matrix.case.inputs['python-version'] }}
 
-      # A skipped step has no outputs and the outcome `skipped`. `installed` and
-      # `installed-version` do not exist in the released version.
+      # A skipped step has no outputs and the outcome `skipped`. `installed`, `installed-version`
+      # and `skip-reason` do not exist in the released version.
       - name: Check the case
         shell: bash
         env:
@@ -139,6 +139,7 @@ jobs:
           VALID: ${{ steps.local.outputs.is-valid-version || steps.released.outputs.is-valid-version }}
           INSTALLED: ${{ steps.local.outputs.installed }}
           INSTALLED_VERSION: ${{ steps.local.outputs.installed-version }}
+          SKIP_REASON: ${{ steps.local.outputs.skip-reason }}
         run: |
           set -euo pipefail
           ./dev/check_action_case.sh
