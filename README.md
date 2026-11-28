@@ -114,15 +114,36 @@ steps:
 `uv-args` is split with `shlex`, so quoted arguments work. It applies to the install only, not to
 the version check (see [Limitations](#limitations)).
 
+### Skip instead of building from source
+
+```yaml
+- uses: durandtibo/uv-install-package-action@v0.3.0
+  with:
+    package-name: docopt
+    package-version: "0.6.2"
+    only-binary: "docopt,pydantic-core"
+```
+
+When a listed package has no usable wheel, the action does not build it: it warns and installs
+nothing (`installed=false`, `is-valid-version=true`), or fails the job with
+`invalid-version-mode: fail`. Here `docopt` only publishes a source distribution, so it is
+skipped.
+
+- The list applies to the requested package and to its dependencies. Other names have no effect, so
+  one list can be shared by a whole matrix.
+- With a wildcard or for a dependency, `uv` may pick an older release that has a wheel.
+- `:all:` also refuses harmless packages that are only published as source.
+
 ## Inputs
 
-| Name                   | Required | Default       | Description                                                                                                                                                                      |
-| ---------------------- | -------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `package-name`         | Yes      | -             | Distribution name (e.g. `numpy`). Must be a valid package name.                                                                                                                  |
-| `package-version`      | Yes      | -             | Exact version (`2.0.2`) or wildcard (`2.12.*`).                                                                                                                                  |
-| `python-version`       | No       | auto-detected | Target Python: `X.Y` or free-threaded `X.Yt` (e.g. `3.13t`). Patch versions such as `3.12.1` are rejected. When empty, `feu` uses the interpreter the package is installed into. |
-| `invalid-version-mode` | No       | `skip`        | `skip`: warn, install nothing and succeed. `fail`: fail the job. Any other value is an input error.                                                                              |
-| `uv-args`              | No       | `""`          | Extra arguments for `uv pip install` (e.g. `--index-url https://...`), parsed with `shlex`.                                                                                      |
+| Name                   | Required | Default       | Description                                                                                                                                                                          |
+| ---------------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `package-name`         | Yes      | -             | Distribution name (e.g. `numpy`). Must be a valid package name.                                                                                                                      |
+| `package-version`      | Yes      | -             | Exact version (`2.0.2`) or wildcard (`2.12.*`).                                                                                                                                      |
+| `python-version`       | No       | auto-detected | Target Python: `X.Y` or free-threaded `X.Yt` (e.g. `3.13t`). Patch versions such as `3.12.1` are rejected. When empty, `feu` uses the interpreter the package is installed into.     |
+| `invalid-version-mode` | No       | `skip`        | What to do on an invalid version or a missing wheel. `skip`: warn, install nothing and succeed. `fail`: fail the job. Any other value is an input error.                             |
+| `uv-args`              | No       | `""`          | Extra arguments for `uv pip install` (e.g. `--index-url https://...`), parsed with `shlex`.                                                                                          |
+| `only-binary`          | No       | `""`          | Packages that `uv` must not build from source: names separated by commas (no spaces), or `:all:`. See [Skip instead of building from source](#skip-instead-of-building-from-source). |
 
 ## Outputs
 
@@ -139,6 +160,8 @@ the version check (see [Limitations](#limitations)).
 | Valid version                         | Installs. `is-valid-version=true`, `installed=true`.                |
 | Invalid version, `skip` mode          | Warning, nothing installed, `false` / `false`, the job succeeds.    |
 | Invalid version, `fail` mode          | `::error::`, the job fails (`is-valid-version=false` is still set). |
+| Missing wheel (`only-binary`), `skip` | Warning, nothing installed, `true` / `false`, the job succeeds.     |
+| Missing wheel (`only-binary`), `fail` | `::error::`, the job fails.                                         |
 | Bad input, uv missing, feu cannot run | `::error::`, the job fails (never reported as an invalid version).  |
 | Install fails                         | The job fails, the output of `uv` is visible.                       |
 
@@ -151,6 +174,10 @@ A wildcard that matches no valid release counts as an invalid version.
   if `uv-args` sets another index.
 - A package that is not in the table of `feu` is always considered valid. A typo in `package-name`
   is caught by the install step, with the error of `uv`.
+- `only-binary` is checked by a dry run, which does not prove that the installation succeeds: a
+  package that is not listed can still be built, and be slow or fail. The dry run can itself run
+  build code, to read the metadata of a source package.
+- A package already installed in the environment counts as available, even if it was built.
 - The action requires `feu>=0.9.0,<1` (installed by the action).
 - Windows is not supported.
 

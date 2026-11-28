@@ -123,9 +123,11 @@ Full end-to-end tests run in GitHub Actions workflows.
   with the expected outcome and outputs, and a `released` flag): free-threaded and auto-detected
   Python versions, an invalid version in `skip` and `fail` mode, wildcards, an incorrect or patch
   `python-version`, an invalid `invalid-version-mode`, an invalid `package-name` or
-  `package-version`, and `uv-args` (a default index as positive control, an unreachable index that
-  must fail the install). A case that expects a failure follows a positive run on the same runner,
-  so it cannot fail for the wrong reason. Cases that need unreleased behaviour have
+  `package-version`, `uv-args` (a default index as positive control, an unreachable index that
+  must fail the install), and `only-binary` (a list that does not block the install, a missing wheel
+  in `skip` and `fail` mode, using the source-only `docopt`, and an invalid list). A case that
+  expects a failure follows a positive run on the same runner, so it cannot fail for the wrong
+  reason. Cases that need unreleased behaviour have
   `"released": false` and are skipped for the released action
 - `ci-format.yaml` / `ci-pre-commit.yaml` - Format and lint checks, through the make targets
   `make format`, `make lint`, `make check-bats-assertions`, `make check-python` and `make pre-commit`
@@ -157,7 +159,7 @@ so 104 OS x Python cells):
 | `ci-shell-bash32.yaml`              | 5 (`os_macos`)                                         |
 | `ci-python.yaml`                    | 208 (2 jobs x 104)                                     |
 | `ci-action-deps.yaml` (general)     | 15288 (147 package versions in 14 extras x 104)        |
-| `ci-action-edge-cases.yaml` (edges) | 17 rows on `ubuntu-latest` (6 for the released action) |
+| `ci-action-edge-cases.yaml` (edges) | 21 rows on `ubuntu-latest` (6 for the released action) |
 | `ci-export.yaml`                    | 1                                                      |
 
 The general behaviour is the only job that crosses the whole matrix; the edge cases never do. The

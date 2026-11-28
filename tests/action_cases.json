@@ -136,5 +136,36 @@
     "inputs": { "python-version": "3.14", "invalid-version-mode": "ignore" },
     "expect": "failure",
     "released": false
+  },
+  {
+    "id": "only-binary-with-wheels-installs",
+    "inputs": {"python-version": "3.14", "only-binary": "numpy,docopt"},
+    "expect": "success",
+    "valid": "true",
+    "installed": "true",
+    "version-prefix": "2.4.1",
+    "released": false
+  },
+  {
+    "id": "only-binary-missing-wheel-is-skipped",
+    "inputs": {"package-name": "docopt", "package-version": "0.6.2", "python-version": "3.14", "only-binary": "docopt"},
+    "expect": "success",
+    "valid": "true",
+    "installed": "false",
+    "released": false
+  },
+  {
+    "id": "only-binary-missing-wheel-fails-in-fail-mode",
+    "inputs": {"package-name": "docopt", "package-version": "0.6.2", "python-version": "3.14", "only-binary": "docopt", "invalid-version-mode": "fail"},
+    "expect": "failure",
+    "valid": "true",
+    "installed": "false",
+    "released": false
+  },
+  {
+    "id": "invalid-only-binary",
+    "inputs": {"python-version": "3.14", "only-binary": "numpy docopt"},
+    "expect": "failure",
+    "released": false
   }
 ]
