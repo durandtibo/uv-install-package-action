@@ -1,6 +1,6 @@
 # Skip a package instead of building it from source
 
-Status: proposal, nothing is implemented. Date: 2026-11-28. Tested with uv 0.13.10 and
+Status: **option C chosen**, nothing is implemented. Date: 2026-11-28. Tested with uv 0.13.10 and
 `feu` 0.9.x on macOS arm64 with CPython 3.13.18 free-threaded (`3.13t`).
 
 ## 1. Request
@@ -16,9 +16,10 @@ instead of starting a build that is slow and may fail or reach the job timeout.
   only needed for what that table does not cover.
 - uv can forbid builds per package (`--only-binary`), but it then **fails**. Skipping needs the
   action to tell "no wheel" apart from every other failure.
-- Recommended: a new `only-binary` input and a **dry-run probe** before the install step
-  (option C), after checking that real users hit the gaps. Until then, document the `uv-args`
-  workaround (option B) and report missing data to `feu`.
+- Decision: a new `only-binary` input and a **dry-run probe** before the install step
+  (option C). Option D saves one resolution but can report a broken build as a missing wheel.
+- Listed packages that are not part of the installation are ignored.
+- Missing `feu` data is still worth reporting upstream (option A).
 
 ## 3. What happens today
 
@@ -69,9 +70,32 @@ All commands are `uv pip install --dry-run` on `3.13t`, unless stated.
 | Wheel built earlier and cached, installed in another venv  | refused: the cached build does not count as a wheel  |
 | Package already installed (built earlier) in the same venv | success, "Would make no changes"                     |
 
-Consequences:
+### What a dry run does
+
+`--dry-run` resolves the installation without performing it: uv reads the index, picks a version
+of each requirement and dependency that fits the interpreter and platform, reads package metadata,
+prints the plan and installs nothing. It can still run package code. These cases were tested with
+local source distributions (and, for unrelated names, with `six` from PyPI):
+
+| Case                                                                    | Result                                                 |
+| ----------------------------------------------------------------------- | ------------------------------------------------------ |
+| Dry run, source package without static metadata (2.1)                   | **runs the build backend** to prepare the metadata     |
+| Dry run, source package with static metadata (2.2)                      | no build code runs                                     |
+| Dry run or install, source package listed in `--only-binary`            | fails at resolution, no build code runs                |
+| Install of a wheel and a listed source package                          | fails, nothing is installed                            |
+| Install, **unlisted** source package with an unknown build dependency   | fails while building, **says "No solution found"**     |
+| Dry run of the same package, with or without `--only-binary torch`      | succeeds: the build dependencies are not resolved      |
+| `--only-binary torch,pydantic-core six`                                 | success: names outside the installation have no effect |
+| `--only-binary` with a name that does not exist on the index            | success, no effect                                     |
+| `--only-binary pydantic-core pydantic==2.14.4` (a dependency is listed) | fails: the restriction applies to dependencies         |
+
+### Consequences
 
 - The option to use is `--only-binary <names>`.
+- uv already ignores listed names that are neither requested nor dependencies, so the action can
+  pass the whole list without filtering it.
+- "No solution found" does not prove that the resolution of the requested packages failed: a build
+  can print it too.
 - The exit status alone cannot identify a missing wheel: a typo and a missing version also give 1.
 - The error wording differs between cases ("no usable wheels", "no wheels with a free-threading
   compatible ABI tag"), so matching a precise message is fragile.
@@ -106,7 +130,7 @@ with:
 - Cons: the job **fails** instead of skipping, so a matrix needs `continue-on-error`, which also
   hides real errors. `installed` and `installed-version` are of little use after a failure.
 
-### Option C: new input and a probe before the install (recommended)
+### Option C: new input and a probe before the install (chosen)
 
 Add an input, for example:
 
@@ -124,25 +148,43 @@ A new step between 2.3 and 3.1 runs only when the input is set and the version i
 
 Step 3.1 then installs with `--only-binary <list>`, so a listed package can never be built.
 
+The two probes differ only in the restriction, which is what makes the comparison reliable:
+
+- The **first** probe decides whether the install can go ahead. When it succeeds, any later failure
+  of the install is a real error and fails the job.
+- The **second** probe separates a missing wheel from an error that happens anyway (unknown
+  version, typo, unsatisfiable dependencies).
+
 Running the probe through `feu` was tested: it keeps the companion pins that `feu` adds, the same
 interpreter and the same parsing of `uv-args`. A probe through plain `uv pip install` could
 resolve a different set of requirements.
 
-- Pros: skips only when the extra restriction changes the result. Covers dependencies. Costs
-  nothing when the input is empty. One step with one reason to fail (P7), testable with mocks.
-- Cons: one extra resolution when the input is set (about 0.4 s for `pydantic` with an empty
-  cache), two when it fails. New script, step, input and output. Step 2 relies on a uv message;
-  if uv rewords it, the job fails instead of skipping, which is the safe direction.
+- Pros: skips only when the extra restriction changes the result. Covers dependencies. The install
+  step keeps its failure handling and `outcome`. The probe script can keep the output of a skip
+  short. Costs nothing when the input is empty. One step with one reason to fail (P7), testable
+  with mocks.
+- Cons: one extra resolution when the input is set (a dry run of `pydantic` took about 0.4 s with
+  an empty cache), two when it skips. A full run was not timed against option D. New script, step,
+  input and output. Step 2 relies on a uv message; if uv rewords it, the job fails instead of
+  skipping, which is the safe direction.
 
 ### Option D: install first, probe only after a failure
 
-Run the install with `--only-binary`. If it fails, classify the failure with the probes of
+Run the install with `--only-binary`. If it fails with "No solution found", dry run without the
+restriction: success means skip, failure fails the job. The install replaces the first probe of
 option C.
 
-- Pros: closest to "try to install, then skip". No extra call when the install succeeds.
-- Cons: Step 3.1 must catch its own failure and report `installed` through a script output, since
-  `outcome == 'success'` is no longer enough. A skip prints a full error and traceback first. A
-  step gets two jobs (P7). The index can change between the install and the probe.
+- Pros: closest to "try to install, then skip". No extra call when the install succeeds, one dry
+  run when it skips.
+- Cons: **can skip wrongly.** An unlisted source package whose build dependencies cannot be
+  resolved makes the install fail with "No solution found", while the dry run succeeds because it
+  does not resolve them. The broken build is reported as a missing wheel (breaks P3). Step 3.1 must
+  also catch its own failure and report `installed` through a script output, since
+  `outcome == 'success'` is no longer enough. A skip prints a full error and traceback unless the
+  script hides it. A step gets two jobs (P7).
+
+Running the restricted dry run after the failed install would remove the wrong skip, but uses the
+same two probes as option C, with more complex wiring and a failed install before the skip.
 
 ### Option E: parse the error message
 
@@ -175,12 +217,27 @@ Stop the install after a time limit and treat that as a skip.
 | A `feu` data    | yes   | no                  | low                  | in `feu`  |
 | B `uv-args`     | no    | yes                 | none                 | docs only |
 | C probe first   | yes   | yes                 | low                  | medium    |
-| D probe after   | yes   | yes                 | low                  | medium    |
+| D probe after   | yes   | yes                 | medium               | medium    |
 | E parse message | yes   | yes                 | medium to high       | small     |
 | F query PyPI    | yes   | not realistically   | high                 | large     |
 | G time limit    | yes   | yes                 | high                 | small     |
 
-## 6. Decisions to take for option C
+## 6. Design of option C
+
+**Decided: listed packages outside the installation are ignored.** The list applies to the
+requested package, its dependencies and the companion pins that `feu` adds. Any other name has no
+effect, even if it does not exist, so one list can be shared by a whole matrix. uv does this
+already: the action passes the list unchanged.
+
+| Request (`3.13t`)                               | Result                    |
+| ----------------------------------------------- | ------------------------- |
+| `pydantic 2.14.4`, `only-binary: torch`         | ignored                   |
+| `pydantic 2.14.4`, `only-binary: pydantic-core` | applies to the dependency |
+
+The second row shows the uv behaviour only: `feu` already rejects this request on `3.13t`
+(section 3), so the action skips it before the probe.
+
+The remaining topics are recommendations, to confirm before or during the implementation.
 
 | Topic        | Choices                                                                                                   | Recommendation                                                                                                      |
 | ------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -199,15 +256,18 @@ under `only-binary`". Comparing the two probes would be stricter, but needs the 
 
 **Exact versions.** An exact `package-version` is never replaced: uv fails and the action skips.
 
-## 7. Limits of options C and D
+## 7. Limits of option C
 
 - The probe does not prove that the installation succeeds. A package **not** in the list can still
-  be built, and fail or be slow.
-- A package with no wheel at all may need a build only to read its metadata during the second
-  probe. This was not tested with a package that has dynamic metadata.
+  be built, and fail or be slow. A failed build fails the job.
+- Both probes can run build code, to read the metadata of a source package without static
+  metadata. A listed package is never built by the first probe, but the second one can build its
+  metadata, which may be slow.
+- Whether `--only-binary` also restricts build dependencies was not tested.
 - A package already installed in the environment satisfies the probe, even if it was built.
 - A network failure in the first probe is kept apart by the "No solution found" condition. An
-  index that changes between the two probes could still cause a wrong result.
+  index that changes between the two probes could still cause a wrong skip. A change between the
+  first probe and the install fails the job.
 - `--no-binary` in `uv-args` for a listed package makes it impossible to install, so it is
   skipped.
 - `only-binary` set through `uv.toml` or `uv-args` applies to both probes, so such a failure stays
@@ -219,7 +279,9 @@ under `only-binary`". Comparing the two probes would be stricter, but needs the 
 - `action.yaml`: input, output, new step and renumbered comments. Pass the list through `env:`.
 - `scripts/`: one new script for the probe with its bats file (mocked `python`): wheel present, no
   wheel in `skip` and `fail` mode, resolution failure without the restriction, network failure,
-  empty input. Extend `validate_inputs.sh` for the list.
+  empty input, and a list passed unchanged (including unrelated names). Extend
+  `validate_inputs.sh` for the list.
+- Check that a failed install after a successful probe still fails the job.
 - Tests of the action: rows in `tests/action_cases.json` (`"released": false`), including one
   invalid value, and the new output in `dev/check_action_case.sh`.
 - Docs: `README.md`, `tests/TESTING.md`, `review/target_state.md` (P1, P2, P3, behaviour matrix)
