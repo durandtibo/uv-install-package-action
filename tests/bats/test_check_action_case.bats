@@ -56,6 +56,19 @@ fails_with() {
 	INSTALLED=false INSTALLED_VERSION="" fails_with "installed (must equal is-valid-version): expected 'true', got 'false'"
 }
 
+@test "a valid version can be skipped when the case expects it (missing wheel)" {
+	CASE='{"id":"c","valid":"true","installed":"false"}' INSTALLED=false INSTALLED_VERSION="" run "$CHECK"
+	[ "$status" -eq 0 ]
+}
+
+@test "a case expecting a missing wheel fails when the package is installed" {
+	CASE='{"id":"c","installed":"false"}' fails_with "installed (a missing wheel is expected): expected 'false', got 'true'"
+}
+
+@test "an invalid version is never installed, even if the case expects no installation" {
+	CASE='{"id":"c","installed":"false"}' VALID=false fails_with "installed (must equal is-valid-version): expected 'false', got 'true'"
+}
+
 @test "installed-version must be set when the package was installed" {
 	INSTALLED_VERSION="" fails_with "installed-version is empty although the package was installed"
 }

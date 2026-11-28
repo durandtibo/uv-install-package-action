@@ -22,8 +22,9 @@
 #   "valid", "installed"  the exact value of the outputs is-valid-version and installed
 #   "version-prefix"      the prefix of the output installed-version
 # On success, the outputs are always checked by format and by invariant, never only printed:
-# is-valid-version is true or false, installed equals is-valid-version, and installed-version
-# is set if and only if the package was installed.
+# is-valid-version is true or false, installed equals is-valid-version (except when the case
+# expects "installed": "false" for a valid version, i.e. a missing wheel), an invalid version is
+# never installed, and installed-version is set if and only if the package was installed.
 #
 # Exit codes:
 #   0 - The check passed
@@ -46,12 +47,17 @@ check() {
 	fi
 }
 
+# check_success_outputs <expected installed, may be empty>
 check_success_outputs() {
 	if [ "$VALID" != "true" ] && [ "$VALID" != "false" ]; then
 		fail "is-valid-version must be 'true' or 'false', got '$VALID'"
 	fi
 	[ "$USE_RELEASED" != "true" ] || return 0
-	check "installed (must equal is-valid-version)" "$INSTALLED" "$VALID"
+	if [ "$VALID" = "true" ] && [ "$1" = "false" ]; then
+		check "installed (a missing wheel is expected)" "$INSTALLED" "false"
+	else
+		check "installed (must equal is-valid-version)" "$INSTALLED" "$VALID"
+	fi
 	if [ "$INSTALLED" = "true" ] && [ -z "$INSTALLED_VERSION" ]; then
 		fail "installed-version is empty although the package was installed"
 	fi
@@ -80,7 +86,7 @@ main() {
 		return 1
 	fi
 	if [ "$expect" = "success" ]; then
-		check_success_outputs
+		check_success_outputs "$want_installed"
 	fi
 	if [ -n "$want_valid" ]; then
 		check "is-valid-version" "$VALID" "$want_valid"

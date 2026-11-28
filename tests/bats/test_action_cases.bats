@@ -41,7 +41,7 @@ setup() {
 
 @test "every validated input has a case with an invalid value that fails" {
 	local input
-	for input in package-name package-version python-version invalid-version-mode; do
+	for input in package-name package-version python-version invalid-version-mode only-binary; do
 		jq -e --arg i "$input" 'any(.[]; .expect == "failure" and (.inputs | has($i)))' "$CASES" >/dev/null || {
 			echo "no failing case sets $input" >&2
 			false
@@ -49,9 +49,10 @@ setup() {
 	done
 }
 
-@test "a success case expects the outputs of a valid run: valid and installed go together" {
+@test "a success case expects consistent outputs: only only-binary skips a valid version" {
 	run jq -e 'all(.[] | select(.expect == "success"); (.valid == "true" and .installed == "true" and has("version-prefix"))
-    or (.valid == "false" and .installed == "false" and (has("version-prefix") | not)))' "$CASES"
+    or (.valid == "false" and .installed == "false" and (has("version-prefix") | not))
+    or (.valid == "true" and .installed == "false" and (.inputs | has("only-binary")) and (has("version-prefix") | not)))' "$CASES"
 	[ "$status" -eq 0 ]
 }
 
