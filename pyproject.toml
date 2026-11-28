@@ -26,10 +26,14 @@ dependencies = []
 
 [project.optional-dependencies]
 numpy = ["numpy >=2.0"]
-pydantic = ["pydantic >=2.0"]
+# No wheel of pydantic-core for the free-threaded Python 3.13t on Intel macOS.
+pydantic = [
+  "pydantic >=2.0; sys_platform != 'darwin' or platform_machine != 'x86_64' or python_full_version < '3.13' or python_full_version >= '3.14'",
+]
 scikit-learn = ["scikit-learn >=1.0"]
+# The latest torch has no wheel for the free-threaded Python 3.13t.
 torch = [
-  "torch>=2.4,<3.0; (sys_platform == 'linux' or (sys_platform == 'darwin' and platform_machine == 'arm64'))",
+  "torch>=2.4,<3.0; (sys_platform == 'linux' or (sys_platform == 'darwin' and platform_machine == 'arm64')) and (python_full_version < '3.13' or python_full_version >= '3.14')",
 ]
 
 [project.urls]
@@ -58,6 +62,24 @@ dev = [
 ]
 
 docs = []
+
+[tool.uv]
+# numpy is never built from source: the install fails at once if it has no wheel.
+no-build-package = ["numpy"]
+# Hold back the releases without a wheel for the free-threaded Python 3.13t. No
+# environment marker selects free-threaded builds, so this applies to 3.13 too.
+# scikit-learn is not held back: it builds from source on 3.13t with the wheels
+# of numpy and scipy.
+constraint-dependencies = [
+  "numpy<2.5; python_full_version >= '3.13' and python_full_version < '3.14'",
+  "pydantic<2.12.4; python_full_version >= '3.13' and python_full_version < '3.14'",
+  "scipy<1.18; python_full_version >= '3.13' and python_full_version < '3.14'",
+]
+# The build environments ignore constraint-dependencies. Without this limit, the
+# build of scikit-learn also builds scipy from source on 3.13t, and fails.
+build-constraint-dependencies = [
+  "scipy<1.18; python_full_version >= '3.13' and python_full_version < '3.14'",
+]
 
 [tool.uv.pip]
 torch-backend = "auto"
