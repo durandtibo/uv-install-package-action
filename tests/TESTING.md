@@ -17,8 +17,13 @@ Testing System).
 - `test_validate_python_version.bats` - Tests for the Python version validation script
 - `test_check_version.bats` - Tests for the `feu` version check (mocked `python`)
 - `test_handle_invalid_version.bats` - Tests for the `skip` and `fail` modes
-- `test_validate_inputs.bats` - Tests for the package-name/package-version/invalid-version-mode
-  input validation script
+- `test_validate_inputs.bats` - Tests for the input validation script (package-name,
+  package-version, invalid-version-mode, only-binary)
+- `test_check_wheels.bats` - Tests for the wheel check of `only-binary`: the two dry runs of
+  `feu install` (mocked `python`) and how their results are told apart
+- `test_handle_missing_wheel.bats` - Tests for the `skip` and `fail` modes on a missing wheel
+- `test_install_package.bats` - Tests for the install script: the arguments given to `feu install`
+  (mocked `python`)
 - `test_get_installed_version.bats` - Tests for the script that reads the installed version with
   `uv pip show` (mocked `uv`)
 - `test_check_action_case.bats` - Tests for `dev/check_action_case.sh`, the verify step shared by
@@ -45,8 +50,10 @@ Testing System).
 - Version check: `True`, `False` (exit status 1), garbage stdout, crash with stderr, wildcards,
   `--python-version` passed only when set, free-threaded `3.13t`
 - `skip` (warning, exit 0) and `fail` (error, exit 1) modes
-- Input validation for package-name (PEP 508 name, no leading `-`), package-version and
-  invalid-version-mode
+- Wheel check: empty list, wheel present, missing wheel, failure that the restriction does not
+  explain, network failure
+- Input validation for package-name (PEP 508 name, no leading `-`), package-version,
+  invalid-version-mode and only-binary
 - Reading the installed version (package found, not found, extra output lines)
 
 All bash logic embedded in `action.yaml` that has meaningful branching (input validation, Python
