@@ -42,6 +42,9 @@ outputs:
   installed-version:
     description: "Version actually installed (e.g. 2.3.5 for the wildcard 2.3.*), or an empty string if the installation was skipped"
     value: ${{ steps.get-installed-version.outputs.installed-version }}
+  skip-reason:
+    description: "Why the installation was skipped: invalid-version or no-wheel. Empty when the package was installed or the action failed."
+    value: ${{ steps.handle-invalid-version.outputs.skip-reason || steps.handle-missing-wheel.outputs.skip-reason }}
 
 runs:
   using: "composite"
@@ -127,6 +130,7 @@ runs:
     # Runs only when Step 2.2 found the version invalid. In "skip" mode it warns
     # and the job goes on without installing; in "fail" mode it fails the job.
     - name: "Step 2.3: Handle an invalid version"
+      id: handle-invalid-version
       if: steps.check-version.outputs.is-valid-version == 'false'
       shell: bash
       env:
@@ -166,6 +170,7 @@ runs:
     # invalid-version-mode: "skip" warns and the job goes on without installing,
     # "fail" fails the job.
     - name: "Step 2.5: Handle a missing wheel"
+      id: handle-missing-wheel
       if: steps.check-wheels.outputs.has-wheels == 'false'
       shell: bash
       env:

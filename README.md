@@ -125,7 +125,7 @@ the version check (see [Limitations](#limitations)).
 ```
 
 When a listed package has no usable wheel, the action does not build it: it warns and installs
-nothing (`installed=false`, `is-valid-version=true`), or fails the job with
+nothing (`installed=false`, `is-valid-version=true`, `skip-reason=no-wheel`), or fails the job with
 `invalid-version-mode: fail`. Here `docopt` only publishes a source distribution, so it is
 skipped.
 
@@ -147,11 +147,12 @@ skipped.
 
 ## Outputs
 
-| Name                | Description                                                                                   |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| `is-valid-version`  | `true` or `false`: result of the check, for exact versions and wildcards.                     |
-| `installed`         | `true` if the package was installed, `false` if the installation was skipped.                 |
-| `installed-version` | Version actually installed (e.g. `2.3.5` for `2.3.*`), empty if the installation was skipped. |
+| Name                | Description                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `is-valid-version`  | `true` or `false`: result of the check, for exact versions and wildcards.                                                   |
+| `installed`         | `true` if the package was installed, `false` if the installation was skipped.                                               |
+| `installed-version` | Version actually installed (e.g. `2.3.5` for `2.3.*`), empty if the installation was skipped.                               |
+| `skip-reason`       | Why the installation was skipped: `invalid-version` or `no-wheel`. Empty if the package was installed or the action failed. |
 
 ## Behavior
 

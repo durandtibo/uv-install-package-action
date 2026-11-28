@@ -117,6 +117,7 @@ New behaviours the action must handle:
 | `is-valid-version`  | `true` or `false`. Result of the `feu` check, for exact versions and wildcards.                 |
 | `installed`         | `true` if the package was installed, `false` if skipped. Renamed from `installed-successfully`. |
 | `installed-version` | Version actually installed (e.g. `2.3.5` for `2.3.*`), empty string if skipped. New.            |
+| `skip-reason`       | `invalid-version` or `no-wheel` when the installation was skipped, empty otherwise.             |
 
 #### Behaviour matrix
 

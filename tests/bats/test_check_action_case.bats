@@ -7,7 +7,7 @@ setup() {
 	CHECK="${BATS_TEST_DIRNAME}/../../dev/check_action_case.sh"
 	export CASE='{"id":"c","expect":"success"}'
 	export OUTCOME=success
-	export VALID=true INSTALLED=true INSTALLED_VERSION=2.4.1 USE_RELEASED=false
+	export VALID=true INSTALLED=true INSTALLED_VERSION=2.4.1 SKIP_REASON="" USE_RELEASED=false
 }
 
 # fails_with TEXT: the check fails (exit 1) and reports TEXT as an ::error::
@@ -27,7 +27,7 @@ fails_with() {
 }
 
 @test "a skipped installation with well formed outputs passes" {
-	VALID=false INSTALLED=false INSTALLED_VERSION="" run "$CHECK"
+	VALID=false INSTALLED=false INSTALLED_VERSION="" SKIP_REASON=invalid-version run "$CHECK"
 	[ "$status" -eq 0 ]
 }
 
@@ -57,7 +57,7 @@ fails_with() {
 }
 
 @test "a valid version can be skipped when the case expects it (missing wheel)" {
-	CASE='{"id":"c","valid":"true","installed":"false"}' INSTALLED=false INSTALLED_VERSION="" run "$CHECK"
+	CASE='{"id":"c","valid":"true","installed":"false"}' INSTALLED=false INSTALLED_VERSION="" SKIP_REASON=no-wheel run "$CHECK"
 	[ "$status" -eq 0 ]
 }
 
@@ -67,6 +67,23 @@ fails_with() {
 
 @test "an invalid version is never installed, even if the case expects no installation" {
 	CASE='{"id":"c","installed":"false"}' VALID=false fails_with "installed (must equal is-valid-version): expected 'false', got 'true'"
+}
+
+@test "skip-reason must be empty when the package was installed" {
+	SKIP_REASON=no-wheel fails_with "skip-reason: expected '', got 'no-wheel'"
+}
+
+@test "a skipped invalid version must report invalid-version" {
+	VALID=false INSTALLED=false INSTALLED_VERSION="" SKIP_REASON=no-wheel fails_with "skip-reason: expected 'invalid-version', got 'no-wheel'"
+}
+
+@test "a skipped valid version must report no-wheel" {
+	CASE='{"id":"c","installed":"false"}' INSTALLED=false INSTALLED_VERSION="" fails_with "skip-reason: expected 'no-wheel', got ''"
+}
+
+@test "skip-reason is not asserted for the released action" {
+	USE_RELEASED=true VALID=false INSTALLED="" INSTALLED_VERSION="" run "$CHECK"
+	[ "$status" -eq 0 ]
 }
 
 @test "installed-version must be set when the package was installed" {

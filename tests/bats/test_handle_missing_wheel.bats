@@ -4,6 +4,23 @@
 setup() {
 	BATS_TEST_DIRNAME="$(cd "$(dirname "$BATS_TEST_FILENAME")" && pwd)"
 	SCRIPT="${BATS_TEST_DIRNAME}/../../scripts/handle_missing_wheel.sh"
+	MOCK_DIR="$(mktemp -d)"
+	export GITHUB_OUTPUT="${MOCK_DIR}/output"
+	: >"$GITHUB_OUTPUT"
+}
+
+teardown() {
+	rm -rf "$MOCK_DIR"
+}
+
+@test "skip mode writes the skip reason" {
+	run "$SCRIPT" pydantic 2.14.4 pydantic-core skip
+	[ "$(cat "$GITHUB_OUTPUT")" = "skip-reason=no-wheel" ]
+}
+
+@test "fail mode writes no skip reason" {
+	run "$SCRIPT" pydantic 2.14.4 pydantic-core fail
+	[ ! -s "$GITHUB_OUTPUT" ]
 }
 
 @test "skip mode succeeds with a warning" {

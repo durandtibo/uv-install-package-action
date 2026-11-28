@@ -11,6 +11,9 @@
 #   mode:            The invalid-version-mode input: "skip" (warn and succeed) or "fail" (error
 #                    and fail)
 #
+# Environment:
+#   GITHUB_OUTPUT: file the "skip-reason" output (no-wheel) is appended to, in "skip" mode only
+#
 # Exit codes:
 #   0: mode is "skip" (a ::warning:: is printed)
 #   1: mode is "fail" (an ::error:: is printed) or the arguments are invalid
@@ -32,6 +35,7 @@ REASON="${PACKAGE_NAME} ${PACKAGE_VERSION} cannot be installed without building 
 case "$MODE" in
 skip)
 	echo "::warning::${REASON}. Skipping installation."
+	echo "skip-reason=no-wheel" >>"$GITHUB_OUTPUT"
 	;;
 fail)
 	echo "::error::${REASON}." >&2

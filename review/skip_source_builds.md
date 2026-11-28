@@ -1,6 +1,7 @@
 # Skip a package instead of building it from source
 
-Status: **option C implemented** by the input `only-binary` (steps 2.4 and 2.5). Sections 3 and 8
+Status: **option C implemented** by the input `only-binary` (steps 2.4 and 2.5) and the
+output `skip-reason`, which is set in `skip` mode only. Sections 3 and 8
 describe the action before that change. Date: 2026-11-28. Tested with uv 0.13.10 and `feu` 0.9.x
 on macOS arm64 with CPython 3.13.18 free-threaded (`3.13t`).
 
