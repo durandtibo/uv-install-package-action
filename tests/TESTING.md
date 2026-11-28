@@ -17,8 +17,13 @@ Testing System).
 - `test_validate_python_version.bats` - Tests for the Python version validation script
 - `test_check_version.bats` - Tests for the `feu` version check (mocked `python`)
 - `test_handle_invalid_version.bats` - Tests for the `skip` and `fail` modes
-- `test_validate_inputs.bats` - Tests for the package-name/package-version/invalid-version-mode
-  input validation script
+- `test_validate_inputs.bats` - Tests for the input validation script (package-name,
+  package-version, invalid-version-mode, only-binary)
+- `test_check_wheels.bats` - Tests for the wheel check of `only-binary`: the two dry runs of
+  `feu install` (mocked `python`) and how their results are told apart
+- `test_handle_missing_wheel.bats` - Tests for the `skip` and `fail` modes on a missing wheel
+- `test_install_package.bats` - Tests for the install script: the arguments given to `feu install`
+  (mocked `python`)
 - `test_get_installed_version.bats` - Tests for the script that reads the installed version with
   `uv pip show` (mocked `uv`)
 - `test_check_action_case.bats` - Tests for `dev/check_action_case.sh`, the verify step shared by
@@ -45,8 +50,10 @@ Testing System).
 - Version check: `True`, `False` (exit status 1), garbage stdout, crash with stderr, wildcards,
   `--python-version` passed only when set, free-threaded `3.13t`
 - `skip` (warning, exit 0) and `fail` (error, exit 1) modes
-- Input validation for package-name (PEP 508 name, no leading `-`), package-version and
-  invalid-version-mode
+- Wheel check: empty list, wheel present, missing wheel, failure that the restriction does not
+  explain, network failure
+- Input validation for package-name (PEP 508 name, no leading `-`), package-version,
+  invalid-version-mode and only-binary
 - Reading the installed version (package found, not found, extra output lines)
 
 All bash logic embedded in `action.yaml` that has meaningful branching (input validation, Python
@@ -110,16 +117,18 @@ Full end-to-end tests run in GitHub Actions workflows.
 - `ci-action.yaml` - Tests the action in a real workflow. The input `use-released` (default
   `false`) selects the action from this checkout (`uses: ./`) or the latest release. It tests each
   optional dependency of the package (`ci-action-deps.yaml`) and with edge cases
-  (`ci-action-edge-cases.yaml`). Both assert the outcome and the `is-valid-version`, `installed`
-  and `installed-version` outputs with `dev/check_action_case.sh`, for the local and the released
-  action. The edge cases are data, a table in `tests/action_cases.json` (one matrix cell per row,
-  with the expected outcome and outputs, and a `released` flag): free-threaded and auto-detected
-  Python versions, an invalid version in `skip` and `fail` mode, wildcards, an incorrect or patch
-  `python-version`, an invalid `invalid-version-mode`, an invalid `package-name` or
-  `package-version`, and `uv-args` (a default index as positive control, an unreachable index that
-  must fail the install). A case that expects a failure follows a positive run on the same runner,
-  so it cannot fail for the wrong reason. Cases that need unreleased behaviour have
-  `"released": false` and are skipped for the released action
+  (`ci-action-edge-cases.yaml`). Both assert the outcome and the `is-valid-version`, `installed`,
+  `installed-version` and `skip-reason` outputs with `dev/check_action_case.sh`, for the local and
+  the released action. The edge cases are data, a table in `tests/action_cases.json` (one matrix
+  cell per row, with the expected outcome and outputs, and a `released` flag): free-threaded and
+  auto-detected Python versions, an invalid version in `skip` and `fail` mode, wildcards, an
+  incorrect or patch `python-version`, an invalid `invalid-version-mode`, an invalid `package-name`
+  or `package-version`, `uv-args` (a default index as positive control, an unreachable index that
+  must fail the install), and `only-binary` (a list that does not block the install, a missing wheel
+  in `skip` and `fail` mode, using the source-only `docopt`, and an invalid list). A case that
+  expects a failure follows a positive run on the same runner, so it cannot fail for the wrong
+  reason. Cases that need unreleased behaviour have `"released": false` and are skipped for the
+  released action
 - `ci-format.yaml` / `ci-pre-commit.yaml` - Format and lint checks, through the make targets
   `make format`, `make lint`, `make check-bats-assertions`, `make check-python` and `make pre-commit`
 - `ci-type-checking.yaml` - Checks the type annotations of `dev/` and `tests/` with ty and pyright,
@@ -150,7 +159,7 @@ so 104 OS x Python cells):
 | `ci-shell-bash32.yaml`              | 5 (`os_macos`)                                         |
 | `ci-python.yaml`                    | 208 (2 jobs x 104)                                     |
 | `ci-action-deps.yaml` (general)     | 15288 (147 package versions in 14 extras x 104)        |
-| `ci-action-edge-cases.yaml` (edges) | 17 rows on `ubuntu-latest` (6 for the released action) |
+| `ci-action-edge-cases.yaml` (edges) | 21 rows on `ubuntu-latest` (6 for the released action) |
 | `ci-export.yaml`                    | 1                                                      |
 
 The general behaviour is the only job that crosses the whole matrix; the edge cases never do. The

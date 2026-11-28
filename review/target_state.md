@@ -22,19 +22,19 @@ accepted. The future state matters more than backward compatibility.
 
 Every proposal below is judged against these properties.
 
-| #   | Property                 | Meaning                                                                                                                                                                                                                             |
-| --- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P1  | **Single purpose**       | Install `package-name` at the requested `package-version`, but only if that version is valid for the target Python. An exact version is never substituted by another one. A wildcard installs the newest valid release matching it. |
-| P2  | **Two modes**            | `skip` (default): an invalid version is not an error. The action warns, installs nothing and reports `is-valid-version=false`. `fail`: an invalid version fails the job with an `::error::`.                                        |
-| P3  | **Loud on real errors**  | Bad inputs, no uv, a network failure, or a failed install fail the job with a clear `::error::` in both modes. A real error is never reported as "invalid version".                                                                 |
-| P4  | **Self-sufficient**      | The action installs every dependency it needs to do its job (today `feu`). It adds nothing else to the environment.                                                                                                                 |
-| P5  | **Fast**                 | No redundant work, no sleeps, no post-install check that cannot fail the job.                                                                                                                                                       |
-| P6  | **Simple**               | Small bash scripts that work on GNU/Linux and BSD/macOS (bash 3.2), each with a bats file. No logic in `action.yaml` beyond wiring.                                                                                                 |
-| P7  | **Small steps**          | Each step does one thing and has one reason to fail. Steps are grouped as `1.x`, `2.x`, `3.x`. A failure message points at one step.                                                                                                |
-| P8  | **Safe by construction** | Inputs reach scripts only through `env:`. Nothing is `eval`ed.                                                                                                                                                                      |
-| P9  | **Predictable contract** | Inputs, outputs and behaviour are small, documented in `README.md`, and identical to `action.yaml`.                                                                                                                                 |
-| P10 | **Minimal export**       | Only `action.yaml`, `LICENSE` and the scripts the action calls ship in the release archive. Everything else is `export-ignore`.                                                                                                     |
-| P11 | **Pinned and immutable** | Third-party actions are pinned to SHAs. Releases are exact version tags (`vX.Y.Z`). No floating tags.                                                                                                                               |
+| #   | Property                 | Meaning                                                                                                                                                                                                                                                                |
+| --- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1  | **Single purpose**       | Install `package-name` at the requested `package-version`, but only if that version is valid for the target Python and installable under `only-binary`. An exact version is never substituted by another one. A wildcard installs the newest such release matching it. |
+| P2  | **Two modes**            | `skip` (default): an invalid version or a missing wheel is not an error. The action warns and installs nothing. `fail`: it fails the job with an `::error::`.                                                                                                          |
+| P3  | **Loud on real errors**  | Bad inputs, no uv, a network failure, or a failed install fail the job with a clear `::error::` in both modes. A real error is never reported as "invalid version" or "missing wheel".                                                                                 |
+| P4  | **Self-sufficient**      | The action installs every dependency it needs to do its job (today `feu`). It adds nothing else to the environment.                                                                                                                                                    |
+| P5  | **Fast**                 | No redundant work, no sleeps, no post-install check that cannot fail the job.                                                                                                                                                                                          |
+| P6  | **Simple**               | Small bash scripts that work on GNU/Linux and BSD/macOS (bash 3.2), each with a bats file. No logic in `action.yaml` beyond wiring.                                                                                                                                    |
+| P7  | **Small steps**          | Each step does one thing and has one reason to fail. Steps are grouped as `1.x`, `2.x`, `3.x`. A failure message points at one step.                                                                                                                                   |
+| P8  | **Safe by construction** | Inputs reach scripts only through `env:`. Nothing is `eval`ed.                                                                                                                                                                                                         |
+| P9  | **Predictable contract** | Inputs, outputs and behaviour are small, documented in `README.md`, and identical to `action.yaml`.                                                                                                                                                                    |
+| P10 | **Minimal export**       | Only `action.yaml`, `LICENSE` and the scripts the action calls ship in the release archive. Everything else is `export-ignore`.                                                                                                                                        |
+| P11 | **Pinned and immutable** | Third-party actions are pinned to SHAs. Releases are exact version tags (`vX.Y.Z`). No floating tags.                                                                                                                                                                  |
 
 ## 2. Review of the current state
 
@@ -107,7 +107,8 @@ New behaviours the action must handle:
 | `package-version`      | yes      | -             | Exact PEP 440 version (`2.0.2`) or a wildcard (`2.12.*`).                                                                                                                 |
 | `python-version`       | no       | auto-detected | Target Python: `X.Y` or free-threaded `X.Yt`. Patch versions are **rejected**. When empty, `feu` uses the interpreter it runs in (the one the package is installed into). |
 | `uv-args`              | no       | `""`          | Extra arguments for `uv pip install`, parsed with `shlex` by `feu`, so quotes work.                                                                                       |
-| `invalid-version-mode` | no       | `skip`        | `skip`: warn and install nothing. `fail`: fail the job. Any other value is an input error. (P2, A6)                                                                       |
+| `invalid-version-mode` | no       | `skip`        | `skip`: warn and install nothing. `fail`: fail the job. Applies to an invalid version and to a missing wheel. Any other value is an input error. (P2, A6)                 |
+| `only-binary`          | no       | `""`          | Packages uv must not build: comma separated names or `:all:`. Design in `skip_source_builds.md`.                                                                          |
 
 #### Outputs
 
@@ -116,6 +117,7 @@ New behaviours the action must handle:
 | `is-valid-version`  | `true` or `false`. Result of the `feu` check, for exact versions and wildcards.                 |
 | `installed`         | `true` if the package was installed, `false` if skipped. Renamed from `installed-successfully`. |
 | `installed-version` | Version actually installed (e.g. `2.3.5` for `2.3.*`), empty string if skipped. New.            |
+| `skip-reason`       | `invalid-version` or `no-wheel` when the installation was skipped, empty otherwise.             |
 
 #### Behaviour matrix
 
@@ -124,6 +126,8 @@ New behaviours the action must handle:
 | Valid version                         | Install, `is-valid-version=true`, `installed=true`             |
 | Invalid version, mode `skip`          | Warning, no install, `false` / `false`, job succeeds           |
 | Invalid version, mode `fail`          | `::error::`, job fails (`is-valid-version=false` is still set) |
+| Missing wheel, mode `skip`            | Warning, no install, `true` / `false`, job succeeds            |
+| Missing wheel, mode `fail`            | `::error::`, job fails                                         |
 | Bad input, uv missing, feu cannot run | `::error::`, job fails (never reported as invalid version)     |
 | Install fails                         | Job fails, uv output visible                                   |
 
@@ -139,9 +143,11 @@ New behaviours the action must handle:
   2.1  Install feu                       uv pip install "feu[cli,requests]>=0.9.0,<1"
   2.2  Check the version                 scripts/check_version.sh             -> is-valid-version
   2.3  Handle an invalid version         scripts/handle_invalid_version.sh
+  2.4  Check the wheels                  scripts/check_wheels.sh              -> has-wheels
+  2.5  Handle a missing wheel            scripts/handle_missing_wheel.sh
 
 3.x  Install
-  3.1  Install the package               python -m feu install ...
+  3.1  Install the package               scripts/install_package.sh
   3.2  Read the installed version       scripts/get_installed_version.sh
 ```
 

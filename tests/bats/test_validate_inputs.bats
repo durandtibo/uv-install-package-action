@@ -152,6 +152,41 @@ setup() {
 	[ "$status" -eq 1 ]
 }
 
+# only-binary
+
+@test "empty only-binary succeeds" {
+	run "$SCRIPT" "numpy" "1.2.3" "skip" ""
+	[ "$status" -eq 0 ]
+}
+
+@test "only-binary with one name succeeds" {
+	run "$SCRIPT" "numpy" "1.2.3" "skip" "pydantic-core"
+	[ "$status" -eq 0 ]
+}
+
+@test "only-binary with several names succeeds" {
+	run "$SCRIPT" "numpy" "1.2.3" "skip" "pydantic-core,numpy,Zope.Interface,a_b"
+	[ "$status" -eq 0 ]
+}
+
+@test "only-binary ':all:' succeeds" {
+	run "$SCRIPT" "numpy" "1.2.3" "skip" ":all:"
+	[ "$status" -eq 0 ]
+}
+
+@test "invalid only-binary values fail" {
+	local value
+	for value in " " "numpy, torch" "numpy torch" "numpy," ",numpy" "numpy,,torch" "--pre" \
+		"numpy,-e" ":none:" ":all:,numpy" "numpy==1.0" "numpy;torch" "'numpy'"; do
+		run "$SCRIPT" "numpy" "1.2.3" "skip" "$value"
+		[ "$status" -eq 1 ] || {
+			echo "accepted: $value" >&2
+			false
+		}
+		[[ "$output" == *"::error::only-binary must be"* ]] || false
+	done
+}
+
 # Argument count
 
 @test "missing arguments fails with usage message" {
@@ -161,7 +196,7 @@ setup() {
 }
 
 @test "too many arguments fails with usage message" {
-	run "$SCRIPT" "numpy" "1.2.3" "skip" "extra"
+	run "$SCRIPT" "numpy" "1.2.3" "skip" "numpy" "extra"
 	[ "$status" -eq 1 ]
 	[[ "$output" =~ "Usage:" ]] || false
 }

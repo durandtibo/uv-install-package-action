@@ -15,15 +15,19 @@
 #   VALID              The output is-valid-version (empty when the step did not set it)
 #   INSTALLED          The output installed (empty when not set)
 #   INSTALLED_VERSION  The output installed-version (empty when not set)
+#   SKIP_REASON        The output skip-reason (empty when not set)
 #   USE_RELEASED       "true" when the released action was tested: it has no output
-#                      installed and installed-version, so they are not checked
+#                      installed, installed-version and skip-reason, so they are not checked
 #
 # A case has "id", "expect" (the outcome, "success" by default) and, optionally:
 #   "valid", "installed"  the exact value of the outputs is-valid-version and installed
 #   "version-prefix"      the prefix of the output installed-version
 # On success, the outputs are always checked by format and by invariant, never only printed:
-# is-valid-version is true or false, installed equals is-valid-version, and installed-version
-# is set if and only if the package was installed.
+# is-valid-version is true or false, installed equals is-valid-version (except when the case
+# expects "installed": "false" for a valid version, i.e. a missing wheel), an invalid version is
+# never installed, and installed-version is set if and only if the package was installed.
+# skip-reason is empty for an installed package, "invalid-version" for a skipped invalid version
+# and "no-wheel" for a skipped valid version.
 #
 # Exit codes:
 #   0 - The check passed
@@ -46,18 +50,35 @@ check() {
 	fi
 }
 
+# The skip reason that follows from the outputs of a successful run
+check_skip_reason() {
+	local want=""
+	if [ "$INSTALLED" = "false" ] && [ "$VALID" = "false" ]; then
+		want="invalid-version"
+	elif [ "$INSTALLED" = "false" ]; then
+		want="no-wheel"
+	fi
+	check "skip-reason" "$SKIP_REASON" "$want"
+}
+
+# check_success_outputs <expected installed, may be empty>
 check_success_outputs() {
 	if [ "$VALID" != "true" ] && [ "$VALID" != "false" ]; then
 		fail "is-valid-version must be 'true' or 'false', got '$VALID'"
 	fi
 	[ "$USE_RELEASED" != "true" ] || return 0
-	check "installed (must equal is-valid-version)" "$INSTALLED" "$VALID"
+	if [ "$VALID" = "true" ] && [ "$1" = "false" ]; then
+		check "installed (a missing wheel is expected)" "$INSTALLED" "false"
+	else
+		check "installed (must equal is-valid-version)" "$INSTALLED" "$VALID"
+	fi
 	if [ "$INSTALLED" = "true" ] && [ -z "$INSTALLED_VERSION" ]; then
 		fail "installed-version is empty although the package was installed"
 	fi
 	if [ "$INSTALLED" = "false" ] && [ -n "$INSTALLED_VERSION" ]; then
 		fail "installed-version must be empty when the installation was skipped, got '$INSTALLED_VERSION'"
 	fi
+	check_skip_reason
 }
 
 main() {
@@ -67,6 +88,7 @@ main() {
 	VALID="${VALID:-}"
 	INSTALLED="${INSTALLED:-}"
 	INSTALLED_VERSION="${INSTALLED_VERSION:-}"
+	SKIP_REASON="${SKIP_REASON:-}"
 	USE_RELEASED="${USE_RELEASED:-false}"
 
 	id=$(jq -r '.id // "?"' <<<"$CASE")
@@ -80,7 +102,7 @@ main() {
 		return 1
 	fi
 	if [ "$expect" = "success" ]; then
-		check_success_outputs
+		check_success_outputs "$want_installed"
 	fi
 	if [ -n "$want_valid" ]; then
 		check "is-valid-version" "$VALID" "$want_valid"
@@ -94,7 +116,7 @@ main() {
 		fi
 	fi
 	[ "$errors" -eq 0 ] || return 1
-	echo "✅ Case $id: outcome $OUTCOME, is-valid-version='$VALID', installed='$INSTALLED', installed-version='$INSTALLED_VERSION'"
+	echo "✅ Case $id: outcome $OUTCOME, is-valid-version='$VALID', installed='$INSTALLED', installed-version='$INSTALLED_VERSION', skip-reason='$SKIP_REASON'"
 }
 
 main "$@"

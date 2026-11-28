@@ -9,6 +9,9 @@
 #   python-version:  Target Python (e.g. "3.9"); may be empty when it is auto-detected
 #   mode:            "skip" (warn and succeed) or "fail" (error and fail)
 #
+# Environment:
+#   GITHUB_OUTPUT: file the "skip-reason" output (invalid-version) is appended to, in "skip" mode only
+#
 # Exit codes:
 #   0: mode is "skip" (a ::warning:: is printed)
 #   1: mode is "fail" (an ::error:: is printed) or the arguments are invalid
@@ -30,6 +33,7 @@ TARGET="Python ${PYTHON_VERSION:-(current interpreter)}"
 case "$MODE" in
 skip)
 	echo "::warning::${PACKAGE_NAME} ${PACKAGE_VERSION} is not valid for ${TARGET}. Skipping installation."
+	echo "skip-reason=invalid-version" >>"$GITHUB_OUTPUT"
 	;;
 fail)
 	echo "::error::${PACKAGE_NAME} ${PACKAGE_VERSION} is not valid for ${TARGET}." >&2

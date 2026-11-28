@@ -71,7 +71,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       # An output regression fails here instead of silently skipping the functional tests.
-      # `installed` and `installed-version` do not exist in the released version. The install steps
+      # `installed`, `installed-version` and `skip-reason` do not exist in the released version. The install steps
       # have no continue-on-error: reaching this step means that the action succeeded.
       - name: Check the outputs
         shell: bash
@@ -82,6 +82,7 @@ jobs:
           VALID: ${{ steps.install-package-local.outputs.is-valid-version || steps.install-package-released.outputs.is-valid-version }}
           INSTALLED: ${{ steps.install-package-local.outputs.installed }}
           INSTALLED_VERSION: ${{ steps.install-package-local.outputs.installed-version }}
+          SKIP_REASON: ${{ steps.install-package-local.outputs.skip-reason }}
         run: |
           set -euo pipefail
           ./dev/check_action_case.sh

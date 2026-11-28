@@ -3,7 +3,8 @@
 # runs the action once and asserts the outcome (success or failure) and the outputs with
 # dev/check_action_case.sh, shared by the local and the released run: Python versions with a
 # free-threaded build, no/incorrect/patch Python version, an invalid version in `skip` and `fail`
-# mode, wildcards, an invalid mode, an invalid package name or version, and `uv-args`.
+# mode, wildcards, an invalid mode, an invalid package name or version, `uv-args`, and
+# `only-binary` (a missing wheel in both modes, a list that does not block, an invalid list).
 # Called by ci-action.yaml, with use-released false (current checkout, from ci.yaml) or true
 # (latest release, from nightly.yaml). Update the pinned release below when a new version is released.
 #
@@ -113,9 +114,10 @@ jobs:
           python-version: ${{ matrix.case.inputs['python-version'] }}
           invalid-version-mode: ${{ matrix.case.inputs['invalid-version-mode'] || 'skip' }}
           uv-args: ${{ matrix.case.inputs['uv-args'] || '' }}
+          only-binary: ${{ matrix.case.inputs['only-binary'] || '' }}
 
-      # The released version has no input invalid-version-mode and uv-args, and the rows that set
-      # them have "released": false
+      # The released version has no input invalid-version-mode, uv-args and only-binary, and the
+      # rows that set them have "released": false
       - name: Run the action (released)
         if: ${{ inputs.use-released }}
         id: released
@@ -126,8 +128,8 @@ jobs:
           package-version: ${{ matrix.case.inputs['package-version'] || '2.4.1' }}
           python-version: ${{ matrix.case.inputs['python-version'] }}
 
-      # A skipped step has no outputs and the outcome `skipped`. `installed` and
-      # `installed-version` do not exist in the released version.
+      # A skipped step has no outputs and the outcome `skipped`. `installed`, `installed-version`
+      # and `skip-reason` do not exist in the released version.
       - name: Check the case
         shell: bash
         env:
@@ -137,6 +139,7 @@ jobs:
           VALID: ${{ steps.local.outputs.is-valid-version || steps.released.outputs.is-valid-version }}
           INSTALLED: ${{ steps.local.outputs.installed }}
           INSTALLED_VERSION: ${{ steps.local.outputs.installed-version }}
+          SKIP_REASON: ${{ steps.local.outputs.skip-reason }}
         run: |
           set -euo pipefail
           ./dev/check_action_case.sh

@@ -73,8 +73,8 @@ judged against, and `review/testing.md` the testing strategy shared by the actio
   through `${{ github.action_path }}/scripts/`, so a new script goes in `scripts/` with its bats
   file.
 - Validate inputs early with clear `::error` messages. A real error (bad input, no uv, network
-  failure, failed install) exits non-zero with an `::error`; only an invalid version is skipped,
-  and only in `skip` mode.
+  failure, failed install) exits non-zero with an `::error`; only an invalid version or a missing
+  wheel of an `only-binary` package is skipped, and only in `skip` mode.
 - Exit with an explicit status on every failure path (`exit 1`); never rely on `set -e` alone.
 - Quote all variables.
 - Code must pass `shellcheck` and `shfmt` via `make lint` / `make format`.
