@@ -31,6 +31,9 @@ Testing System).
 - `test_action_cases.bats` - Checks the table of edge cases `tests/action_cases.json`: unique ids,
   required fields, every input of `action.yaml` is set by a case, every validated input has a
   failing case
+- `test_install_deps.bats` - Tests for `dev/install_deps.sh`, which installs the optional
+  dependencies for the functional tests and skips those without a wheel on a free-threaded Python
+  (mocked `uv` and interpreter)
 - `test_check_bats_assertions.bats` - Tests for `dev/check_bats_assertions.sh`, which rejects the
   `[[ ]]` and `! cmd` assertions without `|| false` (they pass vacuously on bash 3.2 when they are
   not the last command of a test). Run on the repository by `make check-bats-assertions`
@@ -113,7 +116,10 @@ Full end-to-end tests run in GitHub Actions workflows.
 **Key Workflows:**
 
 - `ci.yaml` - Entry point of the checks; calls the `ci-*.yaml` workflows below
-- `ci-python.yaml` - Functional tests (`make test-functional`) across Python versions and OS platforms
+- `ci-python.yaml` - Functional tests (`make test-functional`) across Python versions and OS
+  platforms. The job with all dependencies installs them with `make install-deps`: on a
+  free-threaded Python, a package without a published wheel is not installed, nor are the packages
+  that depend on it, so its tests are skipped
 - `ci-action.yaml` - Tests the action in a real workflow. The input `use-released` (default
   `false`) selects the action from this checkout (`uses: ./`) or the latest release. It tests each
   optional dependency of the package (`ci-action-deps.yaml`) and with edge cases

@@ -9,6 +9,10 @@ all: format lint test ## Format, lint and test
 test-bats: ## Run the bats tests of the shell scripts
 	bats --recursive tests/bats/
 
+.PHONY: install-deps
+install-deps: ## Install the optional dependencies, skipping those without a wheel on free-threaded Python
+	./dev/install_deps.sh
+
 .PHONY: test-functional
 test-functional: ## Run the functional tests (pytest)
 	pytest tests/functional
