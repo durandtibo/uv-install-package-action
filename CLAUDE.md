@@ -108,6 +108,8 @@ Files are prefixed by role:
   extras); callers pass results down through inputs.
 - `bot-*.yaml`: scheduled automation that opens PRs or acts on runs (format files, pin actions,
   update deps, pre-commit autoupdate, generate package versions, sync `.make/`, cancel stale runs).
+- `release-sign-assets.yaml`: on a published release (or manually for a tag), attaches a signed
+  source archive (Sigstore bundle) to the release so the Scorecard Signed-Releases check has assets.
 - `security-*.yaml`: dependency review and OSSF Scorecard.
 
 Conventions:
