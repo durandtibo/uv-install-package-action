@@ -52,7 +52,7 @@ jobs:
     permissions:
       contents: read
 
-  # Check that the release archive contains only what the action needs
+  # Check the release archive: the files the action needs, without the unused directories
   export:
     uses: ./.github/workflows/ci-export.yaml
     permissions:

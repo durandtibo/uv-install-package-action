@@ -57,12 +57,14 @@ judged against, and `review/testing.md` the testing strategy shared by the actio
 - Pin third-party actions in workflows to commit SHAs with a `# ratchet:<owner>/<repo>@<tag>`
   comment, never to tags or branches.
 - Workflows use least-privilege `permissions` and set `timeout-minutes` on jobs.
-- Only ship what the action needs at runtime: files the action itself uses (`action.yaml`,
-  `LICENSE`, the scripts it calls in `scripts/`) are exported, and `.gitattributes` marks everything
-  else `export-ignore`. When the action starts using a new file, un-ignore it there, and add any
-  new top-level file or directory to `.gitattributes`. Never make the action read tests, fixtures or
-  other repo files that are not exported. Check the exported set with
-  `git archive --worktree-attributes HEAD | tar t`.
+- Ship everything by default and ignore only the directories that the action does not use at runtime
+  (`.gitattributes`: `.make/`, `dev/`, `review/` and `tests/`). The archive is also what tools such
+  as OpenSSF Scorecard read (the GitHub tarball applies `export-ignore`), so `README.md`,
+  `CODEOWNERS` and `.github/` must stay in it. Do not ignore a small file to save space. When the
+  action starts using a new file, add it to `REQUIRED` in `dev/check_export.sh`; if it is in an
+  ignored directory, move it or stop ignoring the directory. Never make the action read the ignored
+  directories. Check the archive with `make check-export` (it runs on the committed `HEAD`) or `git
+archive --worktree-attributes HEAD | tar t`.
 
 ## Shell script rules (`scripts/*.sh`)
 
@@ -91,7 +93,7 @@ Files are prefixed by role:
   - `ci-type-checking.yaml`: type annotations with ty and pyright (`inv types.check --complete`).
   - `ci-shell.yaml`: bats tests on Linux and macOS.
   - `ci-shell-bash32.yaml`: bats tests with the system bash 3.2 of macOS.
-  - `ci-export.yaml`: checks the exported set (`make check-export`, `dev/check_export.sh`).
+  - `ci-export.yaml`: checks the archive (`make check-export`, `dev/check_export.sh`).
   - `ci-python.yaml`: Python tests.
   - `ci-action.yaml`: tests the action in a real workflow, with the input `use-released`
     (default `false`): the action from this checkout (`uses: ./`), i.e. the version not released
@@ -194,8 +196,8 @@ steps.released.outcome || steps.local.outcome`. There is no `nightly-test-releas
   cannot pass for the wrong reason.
 - Tests have no side effects outside the runner. If something cannot be tested in CI, write down
   which check covers it.
-- Check what is shipped: the exported set (`make check-export`) must contain every file the action
-  needs, because `uses: ./` runs the whole checkout and hides a missing file.
+- Check what is shipped: the archive (`make check-export`) must contain every file the action needs
+  and stay small, because `uses: ./` runs the whole checkout and hides a missing file.
 - Set `timeout-minutes`, `fail-fast: false` and `max-parallel` on matrix jobs (a job that calls a
   reusable workflow cannot set `timeout-minutes`, but still sets `fail-fast` and `max-parallel`).
   Keep the count of cells per run in `tests/TESTING.md` up to date when a matrix changes.

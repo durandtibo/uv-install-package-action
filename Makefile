@@ -1,6 +1,7 @@
 SHELL = /bin/bash
 
-include .make/all.mk
+# .make/ is not exported in the release archive (see .gitattributes), so skip it when it is missing.
+-include .make/all.mk
 
 .PHONY: all
 all: format lint test ## Format, lint and test
@@ -31,7 +32,7 @@ pre-commit: ## Run the pre-commit hooks on all files
 	pre-commit run --show-diff-on-failure --color=always --all-files
 
 .PHONY: check-export
-check-export: ## Check that the release archive contains only what the action needs
+check-export: ## Check that the archive has the files the action needs and ignores the unused directories
 	./dev/check_export.sh
 
 .PHONY: clean
