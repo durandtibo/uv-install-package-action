@@ -194,6 +194,12 @@ If you have any questions or suggestions, you can
 submit [Github Issues](https://github.com/durandtibo/uv-install-package-action/issues).
 We will reply to you as soon as possible. Thank you very much.
 
+## Signed release archives
+
+A workflow attaches a source archive and its Sigstore bundle (`.sigstore.json`) to each new
+release. Check a downloaded archive with
+`gh attestation verify <archive> --repo durandtibo/uv-install-package-action`.
+
 ## License
 
 `uv-install-package-action` is licensed under BSD 3-Clause "New" or "Revised" license available
