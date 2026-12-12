@@ -1,27 +1,55 @@
-#!/bin/bash
-# Checks that the release archive contains only what the action needs at runtime:
-# action.yaml, LICENSE and the scripts in scripts/ (see .gitattributes).
-#
-# Usage: dev/check_export.sh
-#
-# Run it from a clean checkout: `git archive` exports the committed files of HEAD.
-#
-# Exit codes:
-#   0: the exported set is exactly the expected one
-#   1: files are missing from or unexpected in the archive
-
+#!/usr/bin/env bash
+# Check the archive that the consumers of the action get (`git archive`, which applies the
+# export-ignore rules of .gitattributes, and which GitHub also serves as the tarball that tools
+# such as OpenSSF Scorecard read). The repository ships everything by default; this checks that:
+#   1. the files the action needs at runtime and the files the tools look for are exported
+#      (REQUIRED below),
+#   2. the directories that are not used at runtime are not exported (IGNORED below),
+#   3. the archive stays under MAX_BYTES, so a big file does not slip in.
+# `uses: ./` runs the whole checkout, so a file marked export-ignore by mistake would pass the
+# tests and break the release. When the action starts using a new file, add it to REQUIRED and
+# make sure .gitattributes does not ignore it.
+# It checks the files of HEAD, with the .gitattributes of the working tree.
 set -euo pipefail
 
-cd "$(git rev-parse --show-toplevel)"
+REQUIRED="CODEOWNERS
+LICENSE
+README.md
+action.yaml
+$(git ls-files 'scripts/*.sh')"
 
-EXPECTED=$(git ls-files action.yaml LICENSE 'scripts/*.sh' | sort)
-ACTUAL=$(git archive --worktree-attributes HEAD | tar t | grep -v '/$' | sort)
+IGNORED=".make/
+dev/
+review/
+tests/"
 
-if ! DIFF=$(diff <(echo "$EXPECTED") <(echo "$ACTUAL")); then
-	echo "::error::The release archive does not contain exactly action.yaml, LICENSE and scripts/*.sh. Fix .gitattributes. Diff (< expected, > actual):"
-	echo "$DIFF"
-	exit 1
+# Maximum size of the archive in bytes (a tar is padded, so this is a rough budget).
+MAX_BYTES=1048576
+
+archive="$(mktemp)"
+trap 'rm -f "$archive"' EXIT
+git archive --worktree-attributes HEAD >"$archive"
+actual="$(tar tf "$archive" | LC_ALL=C sort)"
+size="$(wc -c <"$archive" | tr -d ' ')"
+
+status=0
+for f in $REQUIRED; do
+	if ! grep -Fxq -- "$f" <<<"$actual"; then
+		echo "::error::$f is needed but is not exported (check .gitattributes)"
+		status=1
+	fi
+done
+for d in $IGNORED; do
+	if grep -q -- "^${d//./\\.}" <<<"$actual"; then
+		echo "::error::$d is exported but must be ignored (check .gitattributes)"
+		status=1
+	fi
+done
+if [ "$size" -gt "$MAX_BYTES" ]; then
+	echo "::error::The archive is $size bytes, more than $MAX_BYTES: ignore the big files in .gitattributes"
+	status=1
 fi
+[ "$status" -eq 0 ] || exit 1
 
-echo "Exported files:"
-echo "$ACTUAL"
+echo "✅ The archive has the required files and is $size bytes:"
+printf '%s\n' "$actual"

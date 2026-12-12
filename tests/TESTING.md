@@ -133,8 +133,8 @@ Full end-to-end tests run in GitHub Actions workflows.
   `make format`, `make lint`, `make check-bats-assertions`, `make check-python` and `make pre-commit`
 - `ci-type-checking.yaml` - Checks the type annotations of `dev/` and `tests/` with ty and pyright,
   with `inv types.check --complete`
-- `ci-export.yaml` - Checks with `make check-export` that the release archive contains only
-  `action.yaml`, `LICENSE` and `scripts/*.sh`
+- `ci-export.yaml` - Checks with `make check-export` that the release archive has the files the
+  action needs, not the directories unused at runtime, and stays small
 - `nightly.yaml` - Calls `ci-action.yaml` with `use-released: true`: same edge cases and package
   matrix, but against the latest published release (run nightly, not on every PR) to catch
   regressions between what's merged and what's tagged

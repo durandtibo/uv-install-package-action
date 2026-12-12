@@ -1,5 +1,7 @@
-# Checks that the release archive (`git archive`) contains only action.yaml, LICENSE and the
-# scripts the action calls. Everything else must be `export-ignore` in .gitattributes.
+# Check the archive made by `git archive` (what the consumers of a release get): it has the files
+# the action needs, not the directories unused at runtime, and stays small. `uses: ./` in
+# ci-action.yaml runs the whole checkout and hides a file that .gitattributes marks export-ignore
+# by mistake.
 
 name: Check Export
 on:
