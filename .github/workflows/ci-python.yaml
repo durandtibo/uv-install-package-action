@@ -1,6 +1,8 @@
 # Functional test suite workflow.
 # Runs the functional tests across multiple Python versions and operating systems.
-# Tests both with all dependencies and with minimal dependencies.
+# Tests both with all dependencies and with minimal dependencies. With all dependencies, an
+# optional dependency without a wheel on a free-threaded Python is skipped, and so are its tests
+# (dev/install_deps.sh).
 
 name: Functional Tests
 on:
@@ -34,6 +36,11 @@ jobs:
         uses: durandtibo/setup-venv-uv-action@6142e28631bebf642f8ff7087c8c8702f5d99c63 # ratchet:durandtibo/setup-venv-uv-action@v0.3.2
         with:
           python-version: ${{ matrix.python-version }}
+          install-args: "--no-optional-deps"
+
+      - name: Install the optional dependencies
+        run: |
+          make install-deps
 
       - name: Run functional tests
         run: |

@@ -12,7 +12,7 @@ macOS; Windows is not supported and not tested) tested with
 [bats](https://github.com/bats-core/bats-core) in `tests/bats/`. `tests/functional/` holds pytest
 tests, `tests/action_cases.json` the edge cases of the action tests, and `dev/` holds maintainer
 helpers (`check_export.sh`, `check_action_case.sh`, `check_bats_assertions.sh`,
-`generate_versions.py`, `config/`), not part of
+`install_deps.sh`, `generate_versions.py`, `config/`), not part of
 the action. `review/target_state.md` records the properties (P1 to P11) the action is
 judged against, and `review/testing.md` the testing strategy shared by the action repositories
 (properties T1 to T16).
