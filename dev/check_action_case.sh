@@ -16,8 +16,6 @@
 #   INSTALLED          The output installed (empty when not set)
 #   INSTALLED_VERSION  The output installed-version (empty when not set)
 #   SKIP_REASON        The output skip-reason (empty when not set)
-#   USE_RELEASED       "true" when the released action was tested: it has no output
-#                      installed, installed-version and skip-reason, so they are not checked
 #
 # A case has "id", "expect" (the outcome, "success" by default) and, optionally:
 #   "valid", "installed"  the exact value of the outputs is-valid-version and installed
@@ -66,7 +64,6 @@ check_success_outputs() {
 	if [ "$VALID" != "true" ] && [ "$VALID" != "false" ]; then
 		fail "is-valid-version must be 'true' or 'false', got '$VALID'"
 	fi
-	[ "$USE_RELEASED" != "true" ] || return 0
 	if [ "$VALID" = "true" ] && [ "$1" = "false" ]; then
 		check "installed (a missing wheel is expected)" "$INSTALLED" "false"
 	else
@@ -89,7 +86,6 @@ main() {
 	INSTALLED="${INSTALLED:-}"
 	INSTALLED_VERSION="${INSTALLED_VERSION:-}"
 	SKIP_REASON="${SKIP_REASON:-}"
-	USE_RELEASED="${USE_RELEASED:-false}"
 
 	id=$(jq -r '.id // "?"' <<<"$CASE")
 	expect=$(jq -r '.expect // "success"' <<<"$CASE")
@@ -107,13 +103,11 @@ main() {
 	if [ -n "$want_valid" ]; then
 		check "is-valid-version" "$VALID" "$want_valid"
 	fi
-	if [ "$USE_RELEASED" != "true" ]; then
-		if [ -n "$want_installed" ]; then
-			check "installed" "$INSTALLED" "$want_installed"
-		fi
-		if [ -n "$prefix" ]; then
-			check "installed-version prefix" "${INSTALLED_VERSION:0:${#prefix}}" "$prefix"
-		fi
+	if [ -n "$want_installed" ]; then
+		check "installed" "$INSTALLED" "$want_installed"
+	fi
+	if [ -n "$prefix" ]; then
+		check "installed-version prefix" "${INSTALLED_VERSION:0:${#prefix}}" "$prefix"
 	fi
 	[ "$errors" -eq 0 ] || return 1
 	echo "✅ Case $id: outcome $OUTCOME, is-valid-version='$VALID', installed='$INSTALLED', installed-version='$INSTALLED_VERSION', skip-reason='$SKIP_REASON'"

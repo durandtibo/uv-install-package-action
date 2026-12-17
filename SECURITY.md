@@ -8,8 +8,8 @@ are currently supported:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.2.x   | :white_check_mark: |
-| < 0.2   | :x:                |
+| 0.3.x   | :white_check_mark: |
+| < 0.3   | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -65,7 +65,7 @@ When using this action:
 
    ```yaml
    # Good
-   uses: durandtibo/uv-install-package-action@v0.2.0
+   uses: durandtibo/uv-install-package-action@v0.3.0
 
    # Avoid
    uses: durandtibo/uv-install-package-action@main

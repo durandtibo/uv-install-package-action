@@ -134,7 +134,7 @@ Full end-to-end tests run in GitHub Actions workflows.
   in `skip` and `fail` mode, using the source-only `docopt`, and an invalid list). A case that
   expects a failure follows a positive run on the same runner, so it cannot fail for the wrong
   reason. Cases that need unreleased behaviour have `"released": false` and are skipped for the
-  released action
+  released action (none at the moment)
 - `ci-format.yaml` / `ci-pre-commit.yaml` - Format and lint checks, through the make targets
   `make format`, `make lint`, `make check-bats-assertions`, `make check-python` and `make pre-commit`
 - `ci-type-checking.yaml` - Checks the type annotations of `dev/` and `tests/` with ty and pyright,
@@ -159,14 +159,14 @@ Full end-to-end tests run in GitHub Actions workflows.
 (there is no reduced matrix). With the lists loaded on 2026-11-18 (13 runners, 8 Python versions,
 so 104 OS x Python cells):
 
-| Job                                 | Cells                                                  |
-| ----------------------------------- | ------------------------------------------------------ |
-| `ci-shell.yaml`                     | 13 (`os_matrix`)                                       |
-| `ci-shell-bash32.yaml`              | 5 (`os_macos`)                                         |
-| `ci-python.yaml`                    | 208 (2 jobs x 104)                                     |
-| `ci-action-deps.yaml` (general)     | 15288 (147 package versions in 14 extras x 104)        |
-| `ci-action-edge-cases.yaml` (edges) | 21 rows on `ubuntu-latest` (6 for the released action) |
-| `ci-export.yaml`                    | 1                                                      |
+| Job                                 | Cells                                           |
+| ----------------------------------- | ----------------------------------------------- |
+| `ci-shell.yaml`                     | 13 (`os_matrix`)                                |
+| `ci-shell-bash32.yaml`              | 5 (`os_macos`)                                  |
+| `ci-python.yaml`                    | 208 (2 jobs x 104)                              |
+| `ci-action-deps.yaml` (general)     | 15288 (147 package versions in 14 extras x 104) |
+| `ci-action-edge-cases.yaml` (edges) | 21 rows on `ubuntu-latest`                      |
+| `ci-export.yaml`                    | 1                                               |
 
 The general behaviour is the only job that crosses the whole matrix; the edge cases never do. The
 count changes with the lists of `workflow-config-action` and with `dev/config/package_versions.json`
