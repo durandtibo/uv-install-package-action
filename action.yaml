@@ -1,6 +1,6 @@
 name: "uv-install-package"
 description: |
-  Install Python packages with uv, validating that the requested version is compatible
+  Install a Python package with uv, only when the requested version is valid for the target Python version
 
 author: "Thibaut Durand"
 
@@ -13,18 +13,18 @@ inputs:
     description: "The package name (e.g., numpy, requests, django)"
     required: true
   package-version:
-    description: 'The target package version (e.g., "1.2.3", "2.0.0")'
+    description: 'The package version to install: exact (e.g., "2.0.2") or wildcard (e.g., "2.12.*")'
     required: true
   python-version:
-    description: 'The Python version to check compatibility against (e.g., "3.10", "3.11", "3.12"). If not provided, the Python version is auto-detected from the current environment.'
+    description: 'The Python version to check compatibility against (e.g., "3.12", or "3.13t" for free-threaded Python; patch versions are rejected). It does not select an interpreter, so it must match the environment the package is installed into. If empty, it is auto-detected from that environment.'
     required: false
     default: ""
   uv-args:
-    description: 'Additional arguments to pass to uv (e.g., "--index-url https://custom.pypi.org/simple")'
+    description: 'Additional arguments for "uv pip install" of the package (e.g., "--default-index https://pypi.example.com/simple"). Not used by the version check.'
     required: false
     default: ""
   invalid-version-mode:
-    description: 'What to do when the requested version is not valid for the target Python version: "skip" (default) warns and installs nothing, "fail" fails the job.'
+    description: 'What to do when the requested version is not valid for the target Python version, or a wheel required by only-binary is missing: "skip" (default) warns and installs nothing, "fail" fails the job.'
     required: false
     default: "skip"
   only-binary:
