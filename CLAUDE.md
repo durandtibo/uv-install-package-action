@@ -44,6 +44,7 @@ judged against, and `review/testing.md` the testing strategy shared by the actio
   (no `\``): the escape characters are not rendered well. Write them as plain Markdown.
 - On conflicts with `main`, merge `origin/main` into the branch; do not rebase and force-push.
 - Update `README.md` when inputs, outputs, behaviour, or workflows change.
+- When releasing a new minor version, update the supported versions in `SECURITY.md`.
 - Releases are immutable exact version tags (`v0.2.0`, ...). Do not create or move floating tags
   (`v0`, `latest`) and do not document them as an option.
 
@@ -60,11 +61,11 @@ judged against, and `review/testing.md` the testing strategy shared by the actio
 - Ship everything by default and ignore only the directories that the action does not use at runtime
   (`.gitattributes`: `.make/`, `dev/`, `review/` and `tests/`). The archive is also what tools such
   as OpenSSF Scorecard read (the GitHub tarball applies `export-ignore`), so `README.md`,
-  `CODEOWNERS` and `.github/` must stay in it. Do not ignore a small file to save space. When the
-  action starts using a new file, add it to `REQUIRED` in `dev/check_export.sh`; if it is in an
-  ignored directory, move it or stop ignoring the directory. Never make the action read the ignored
-  directories. Check the archive with `make check-export` (it runs on the committed `HEAD`) or `git
-archive --worktree-attributes HEAD | tar t`.
+  `SECURITY.md`, `CODEOWNERS` and `.github/` must stay in it. Do not ignore a small file to save
+  space. When the action starts using a new file, add it to `REQUIRED` in `dev/check_export.sh`; if
+  it is in an ignored directory, move it or stop ignoring the directory. Never make the action read
+  the ignored directories. Check the archive with `make check-export` (it runs on the committed
+  `HEAD`) or `git archive --worktree-attributes HEAD | tar t`.
 
 ## Shell script rules (`scripts/*.sh`)
 
