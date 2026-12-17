@@ -194,6 +194,11 @@ If you have any questions or suggestions, you can
 submit [Github Issues](https://github.com/durandtibo/uv-install-package-action/issues).
 We will reply to you as soon as possible. Thank you very much.
 
+## Security
+
+See the [security policy](SECURITY.md) for the supported versions, the best practices and how to
+report a vulnerability privately.
+
 ## Signed release archives
 
 A workflow attaches a source archive and its Sigstore bundle (`.sigstore.json`) to each new

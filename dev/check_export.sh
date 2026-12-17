@@ -15,6 +15,7 @@ set -euo pipefail
 REQUIRED="CODEOWNERS
 LICENSE
 README.md
+SECURITY.md
 action.yaml
 $(git ls-files 'scripts/*.sh')"
 
