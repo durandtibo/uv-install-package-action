@@ -81,7 +81,7 @@ When using this action:
 
    ```yaml
    env:
-     UV_INDEX_URL: ${{ secrets.PRIVATE_INDEX_URL }} # Good
+     UV_DEFAULT_INDEX: ${{ secrets.PRIVATE_INDEX_URL }} # Good
    ```
 
 5. **Source Builds**: Building a source distribution runs code of the package. Set `only-binary`

@@ -174,31 +174,27 @@ count changes with the lists of `workflow-config-action` and with `dev/config/pa
 
 **Running:**
 
-- Automatically triggered on push/PR to main
+- Automatically triggered on pull requests, pushes to `main` and every night
 - Can be manually triggered via GitHub Actions UI
 
 ## Running All Tests Locally
 
 ```bash
-# Shell tests (requires BATS)
-bats tests/bats/
+# Bats and pytest tests
+make test
 
-# Python tests (requires pytest)
-pytest tests/
-
-# With coverage
-pytest tests/ --cov
-
-# Specific test type
-pytest tests/functional/
+# Other checks that CI runs
+make lint
+make check-bats-assertions
+make check-export
 ```
+
+The action tests (`ci-action.yaml`) need GitHub Actions runners and cannot be run locally.
 
 ## Continuous Integration
 
-All tests run automatically in CI via GitHub Actions:
-
-- **On Push/PR:** Shell tests, functional tests, formatting checks
-- **Nightly:** Extended tests with latest dependencies
-- **Manual:** Any workflow can be triggered via workflow_dispatch
-
-See `.github/workflows/ci.yaml` for the complete CI configuration.
+- **Pull requests and pushes to `main`:** `ci.yaml` runs the format, lint, type, export, shell,
+  Python and action tests. `ci-verify-workflows.yaml` lints the workflow files.
+- **Nightly:** `ci.yaml` tests the code of `main`, and `nightly.yaml` tests the latest released
+  action.
+- **Manual:** `ci.yaml`, `nightly.yaml` and the `ci-*.yaml` checks have `workflow_dispatch`.

@@ -18,18 +18,28 @@ can stay a plain cross product, and the invalid cells skip cleanly (or fail, on 
 
 It checks the requested version with [feu](https://github.com/durandtibo/feu), which holds curated
 version ranges per package and Python version, then installs it with `uv`. `feu` is installed by the
-action, which logs its version. An exact version is never replaced by another one, and a wildcard
-such as `2.12.*` installs the newest valid release matching it.
+action, which logs its version. The action does not substitute another version for an invalid one: it
+installs nothing. A wildcard such as `2.12.*` installs the newest valid release matching it.
+
+> **Important:** `python-version` only tells the version check which Python to check against. It
+> does not select or install an interpreter: the package is always installed into the environment
+> of the runner. Pass the version of that environment, or leave the input empty. With two
+> different versions, a version that is valid for `python-version` but not for the environment can
+> be replaced by another release (see `installed-version`).
 
 ## Prerequisites
 
 - **uv** must be available, for example with
   [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv).
-- `uv pip install` needs an environment to install into: either activate a virtual environment
-  (`activate-environment: true` in `setup-uv`) or set `UV_SYSTEM_PYTHON=1`.
+- A Python environment to install into, whose `python` is the one on `PATH`: activate a virtual
+  environment (for example `activate-environment: true` in `setup-uv`) or set
+  `UV_SYSTEM_PYTHON=1` to use the system Python.
+- Network access to the package index, to install `feu` and the package.
 - Linux and macOS runners (GitHub-hosted or self-hosted) are supported. Windows is not.
 
 ## Usage
+
+Pin the action to an exact release tag or to a commit SHA.
 
 ### Matrix of Python and package versions
 
@@ -43,9 +53,9 @@ jobs:
         python-version: ["3.11", "3.12", "3.13", "3.14"]
         numpy-version: ["1.26.4", "2.2.*", "2.3.*"]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
           activate-environment: true
@@ -70,7 +80,7 @@ instead of failing.
 
 ```yaml
 steps:
-  - uses: astral-sh/setup-uv@v7
+  - uses: astral-sh/setup-uv@v10.4.2
     with:
       python-version: "3.12"
       activate-environment: true
@@ -81,7 +91,8 @@ steps:
       package-version: "2.0.2"
 ```
 
-`python-version` is optional: `feu` uses the Python interpreter of the environment.
+`python-version` is optional: when it is empty, the version is checked against the interpreter of
+the environment.
 
 ### Fail on an invalid version
 
@@ -105,11 +116,25 @@ steps:
   with:
     package-name: my-package
     package-version: "1.0.0"
-    uv-args: "--index-url https://pypi.example.com/simple"
+    uv-args: "--default-index https://pypi.example.com/simple"
 ```
 
-`uv-args` is split with `shlex`, so quoted arguments work. It applies to the install only, not to
-the version check (see [Limitations](#limitations)).
+`uv-args` is split with `shlex`, so quoted arguments work. It applies to the package (the wheel
+check and the install), not to the installation of `feu` nor to the version check (see
+[Limitations](#limitations)).
+
+The environment variables of `uv` apply to the installation of `feu` too, so an index set with
+`UV_DEFAULT_INDEX` must also serve `feu` and its dependencies. Pass credentials this way, from a
+secret, and not in `uv-args`:
+
+```yaml
+- uses: durandtibo/uv-install-package-action@v0.3.0
+  env:
+    UV_DEFAULT_INDEX: ${{ secrets.PRIVATE_INDEX_URL }}
+  with:
+    package-name: my-package
+    package-version: "1.0.0"
+```
 
 ### Skip instead of building from source
 
@@ -133,14 +158,14 @@ skipped.
 
 ## Inputs
 
-| Name                   | Required | Default       | Description                                                                                                                                                                          |
-| ---------------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `package-name`         | Yes      | -             | Distribution name (e.g. `numpy`). Must be a valid package name.                                                                                                                      |
-| `package-version`      | Yes      | -             | Exact version (`2.0.2`) or wildcard (`2.12.*`).                                                                                                                                      |
-| `python-version`       | No       | auto-detected | Target Python: `X.Y` or free-threaded `X.Yt` (e.g. `3.13t`). Patch versions such as `3.12.1` are rejected. When empty, `feu` uses the interpreter the package is installed into.     |
-| `invalid-version-mode` | No       | `skip`        | What to do on an invalid version or a missing wheel. `skip`: warn, install nothing and succeed. `fail`: fail the job. Any other value is an input error.                             |
-| `uv-args`              | No       | `""`          | Extra arguments for `uv pip install` (e.g. `--index-url https://...`), parsed with `shlex`.                                                                                          |
-| `only-binary`          | No       | `""`          | Packages that `uv` must not build from source: names separated by commas (no spaces), or `:all:`. See [Skip instead of building from source](#skip-instead-of-building-from-source). |
+| Name                   | Required | Default       | Description                                                                                                                                                                                                |
+| ---------------------- | -------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package-name`         | Yes      | -             | Distribution name (e.g. `numpy`). Must be a valid package name.                                                                                                                                            |
+| `package-version`      | Yes      | -             | Exact version (`2.0.2`) or wildcard (`2.12.*`).                                                                                                                                                            |
+| `python-version`       | No       | auto-detected | Target Python: `X.Y` or free-threaded `X.Yt` (e.g. `3.13t`). Patch versions such as `3.12.1` are rejected. Must match the environment (see [Overview](#overview)). When empty, `feu` uses its interpreter. |
+| `invalid-version-mode` | No       | `skip`        | What to do on an invalid version or a missing wheel. `skip`: warn, install nothing and succeed. `fail`: fail the job. Any other value is an input error.                                                   |
+| `uv-args`              | No       | `""`          | Extra arguments for `uv pip install` (e.g. `--index-url https://...`), parsed with `shlex`.                                                                                                                |
+| `only-binary`          | No       | `""`          | Packages that `uv` must not build from source: names separated by commas (no spaces), or `:all:`. See [Skip instead of building from source](#skip-instead-of-building-from-source).                       |
 
 ## Outputs
 
@@ -176,7 +201,8 @@ A wildcard that matches no valid release counts as an invalid version.
   package that is not listed can still be built, and be slow or fail. The dry run can itself run
   build code, to read the metadata of a source package.
 - A package already installed in the environment counts as available, even if it was built.
-- The action requires `feu>=0.9.0,<1` (installed by the action).
+- The action installs `feu>=0.9.0,<1` and its dependencies into the same environment as the
+  package.
 - Windows is not supported.
 
 ## What's new
@@ -199,8 +225,12 @@ report a vulnerability privately.
 ## Signed release archives
 
 A workflow attaches a source archive and its Sigstore bundle (`.sigstore.json`) to each new
-release. Check a downloaded archive with
-`gh attestation verify <archive> --repo durandtibo/uv-install-package-action`.
+release. Check a downloaded release asset with the GitHub CLI:
+
+```shell
+gh release download v0.3.0 --repo durandtibo/uv-install-package-action --pattern '*.tar.gz'
+gh attestation verify uv-install-package-action-v0.3.0.tar.gz --repo durandtibo/uv-install-package-action
+```
 
 ## License
 
