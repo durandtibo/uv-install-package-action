@@ -7,7 +7,7 @@ setup() {
 	CHECK="${BATS_TEST_DIRNAME}/../../dev/check_action_case.sh"
 	export CASE='{"id":"c","expect":"success"}'
 	export OUTCOME=success
-	export VALID=true INSTALLED=true INSTALLED_VERSION=2.4.1 SKIP_REASON="" USE_RELEASED=false
+	export VALID=true INSTALLED=true INSTALLED_VERSION=2.4.1 SKIP_REASON=""
 }
 
 # fails_with TEXT: the check fails (exit 1) and reports TEXT as an ::error::
@@ -81,23 +81,12 @@ fails_with() {
 	CASE='{"id":"c","installed":"false"}' INSTALLED=false INSTALLED_VERSION="" fails_with "skip-reason: expected 'no-wheel', got ''"
 }
 
-@test "skip-reason is not asserted for the released action" {
-	USE_RELEASED=true VALID=false INSTALLED="" INSTALLED_VERSION="" run "$CHECK"
-	[ "$status" -eq 0 ]
-}
-
 @test "installed-version must be set when the package was installed" {
 	INSTALLED_VERSION="" fails_with "installed-version is empty although the package was installed"
 }
 
 @test "installed-version must be empty when the installation was skipped" {
 	VALID=false INSTALLED=false INSTALLED_VERSION=2.4.1 fails_with "installed-version must be empty when the installation was skipped"
-}
-
-@test "the released action is only checked on is-valid-version" {
-	USE_RELEASED=true INSTALLED="" INSTALLED_VERSION="" run "$CHECK"
-	[ "$status" -eq 0 ]
-	USE_RELEASED=true VALID="" INSTALLED="" INSTALLED_VERSION="" fails_with "is-valid-version must be 'true' or 'false'"
 }
 
 @test "an expected is-valid-version is asserted" {
@@ -108,11 +97,6 @@ fails_with() {
 
 @test "an expected installed is asserted" {
 	CASE='{"id":"c","installed":"false"}' fails_with "installed: expected 'false', got 'true'"
-}
-
-@test "an expected installed is not asserted for the released action" {
-	CASE='{"id":"c","installed":"false"}' USE_RELEASED=true INSTALLED="" INSTALLED_VERSION="" run "$CHECK"
-	[ "$status" -eq 0 ]
 }
 
 @test "an expected version prefix is asserted" {

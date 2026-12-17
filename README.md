@@ -9,9 +9,6 @@
 GitHub Action to install a Python package with [uv](https://github.com/astral-sh/uv), but only
 when the requested version is valid for the target Python version.
 
-> **Note:** this page documents the version in development (`v0.3.0`, not released yet). For
-> `v0.2.0`, read the README of that tag.
-
 ## Overview
 
 The action is designed for **matrix jobs** (Python version × OS × package version). In such a
@@ -185,7 +182,7 @@ A wildcard that matches no valid release counts as an invalid version.
 ## What's new
 
 Please refer to the [release page](https://github.com/durandtibo/uv-install-package-action/releases)
-for the release notes. Releases are immutable exact version tags (e.g. `v0.2.0`).
+for the release notes. Releases are immutable exact version tags (e.g. `v0.3.0`).
 
 ## Suggestions and Communication
 

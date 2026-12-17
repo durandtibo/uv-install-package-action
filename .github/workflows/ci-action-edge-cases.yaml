@@ -97,7 +97,7 @@ jobs:
 
       - name: Positive run before a failure case (released)
         if: ${{ inputs.use-released && matrix.case.expect == 'failure' }}
-        uses: durandtibo/uv-install-package-action@fe64eac38f69e851b5e79b74ee255ed95a159bc0 # ratchet:durandtibo/uv-install-package-action@v0.2.0
+        uses: durandtibo/uv-install-package-action@df9cf0d84604142bad186071e9c09fd9126f6d30 # ratchet:durandtibo/uv-install-package-action@v0.3.0
         with:
           package-name: numpy
           package-version: "2.4.1"
@@ -116,30 +116,29 @@ jobs:
           uv-args: ${{ matrix.case.inputs['uv-args'] || '' }}
           only-binary: ${{ matrix.case.inputs['only-binary'] || '' }}
 
-      # The released version has no input invalid-version-mode, uv-args and only-binary, and the
-      # rows that set them have "released": false
       - name: Run the action (released)
         if: ${{ inputs.use-released }}
         id: released
         continue-on-error: true
-        uses: durandtibo/uv-install-package-action@fe64eac38f69e851b5e79b74ee255ed95a159bc0 # ratchet:durandtibo/uv-install-package-action@v0.2.0
+        uses: durandtibo/uv-install-package-action@df9cf0d84604142bad186071e9c09fd9126f6d30 # ratchet:durandtibo/uv-install-package-action@v0.3.0
         with:
           package-name: ${{ matrix.case.inputs['package-name'] || 'numpy' }}
           package-version: ${{ matrix.case.inputs['package-version'] || '2.4.1' }}
           python-version: ${{ matrix.case.inputs['python-version'] }}
+          invalid-version-mode: ${{ matrix.case.inputs['invalid-version-mode'] || 'skip' }}
+          uv-args: ${{ matrix.case.inputs['uv-args'] || '' }}
+          only-binary: ${{ matrix.case.inputs['only-binary'] || '' }}
 
-      # A skipped step has no outputs and the outcome `skipped`. `installed`, `installed-version`
-      # and `skip-reason` do not exist in the released version.
+      # A skipped step has no outputs and the outcome `skipped`
       - name: Check the case
         shell: bash
         env:
           CASE: ${{ toJson(matrix.case) }}
-          USE_RELEASED: ${{ inputs.use-released }}
           OUTCOME: ${{ steps.local.outcome == 'skipped' && steps.released.outcome || steps.local.outcome }}
           VALID: ${{ steps.local.outputs.is-valid-version || steps.released.outputs.is-valid-version }}
-          INSTALLED: ${{ steps.local.outputs.installed }}
-          INSTALLED_VERSION: ${{ steps.local.outputs.installed-version }}
-          SKIP_REASON: ${{ steps.local.outputs.skip-reason }}
+          INSTALLED: ${{ steps.local.outputs.installed || steps.released.outputs.installed }}
+          INSTALLED_VERSION: ${{ steps.local.outputs.installed-version || steps.released.outputs.installed-version }}
+          SKIP_REASON: ${{ steps.local.outputs.skip-reason || steps.released.outputs.skip-reason }}
         run: |
           set -euo pipefail
           ./dev/check_action_case.sh
